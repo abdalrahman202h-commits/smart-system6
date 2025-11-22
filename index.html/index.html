@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <head>
+    <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-database.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; margin-top: 50px; background-color: #f4f4f4; }
+        .status { font-size: 2em; margin: 20px; padding: 10px; border-radius: 8px; color: white; display: inline-block; }
+        button { padding: 15px 30px; font-size: 1.2em; cursor: pointer; border: none; border-radius: 5px; transition: background-color 0.3s; }
+        .on { background-color: #4CAF50; } /* أخضر */
+        .off { background-color: #f44336; } /* أحمر */
+    </style>
+</head>
+<body>
+
+    <h1>التحكم بنظام الكهرباء الذكي 💡</h1>
+    <div class="status off" id="deviceStatus">... جارٍ التحميل ...</div>
+    <button id="toggleButton" onclick="toggleDevice()">تبديل الحالة</button>
+
+    <script>
+        // 1. إعدادات Firebase (تم تعديلها بناءً على مشروعك والمفتاح الذي أرسلته)
+        var firebaseConfig = {
+            apiKey: "89uxCpKK608f1K1ZV1pJWrI3DazMkTXrkS9q3Aoa", // مفتاح API الذي أرسلته
+            databaseURL: "https://smart-electricity-system-7f64c-default-rtdb.firebaseio.com", // رابط مشروعك
+            authDomain: "smart-electricity-system-7f64c.firebaseapp.com",
+            projectId: "smart-electricity-system-7f64c",
+            // قد تحتاج إلى إضافة قيم أخرى حسب إعدادات المشروع لكن هذه الأساسيات تكفي
+        };
+
+        // تهيئة Firebase
+        firebase.initializeApp(firebaseConfig);
+        var database = firebase.database();
+        // المسار: /control/light_status (يجب أن يكون هذا المسار موجوداً في Firebase كما اتفقنا)
+        var controlRef = database.ref('control/light_status'); 
+
+        // 2. دالة تبديل الحالة
+        function toggleDevice() {
+            // قراءة القيمة الحالية من قاعدة البيانات لتبديلها
+            controlRef.once('value', function(snapshot) {
+                var currentStatus = snapshot.val();
+                var newStatus = !currentStatus; // عكس الحالة
+                
+                // كتابة الحالة الجديدة إلى قاعدة البيانات
+                controlRef.set(newStatus)
+                    .then(() => {
+                        console.log("Status updated successfully to: " + newStatus);
+                    })
+                    .catch((error) => {
+                        console.error("Error updating status: ", error);
+                        alert("حدث خطأ أثناء الاتصال بـ Firebase: تأكد من قواعد الأمان");
+                    });
+            });
+        }
+
+        // 3. الاستماع للتغييرات (لتحديث واجهة المستخدم في الوقت الحقيقي)
+        controlRef.on('value', function(snapshot) {
+            var status = snapshot.val();
+            var statusElement = document.getElementById('deviceStatus');
+            var button = document.getElementById('toggleButton');
+            
+            if (status) {
+                statusElement.textContent = "حالة الجهاز: مُشغل ✅";
+                statusElement.className = "status on";
+                button.textContent = "إطفاء الجهاز";
+            } else {
+                statusElement.textContent = "حالة الجهاز: مُطفأ ❌";
+                statusElement.className = "status off";
+                button.textContent = "تشغيل الجهاز";
+            }
+        });
+    </script>
+
+</body>
+</html>
